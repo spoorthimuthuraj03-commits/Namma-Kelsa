@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
-/// A high-performance animated background that renders drifting
-/// gradient orbs in amber-gold and deep carbon tones.
+/// Animated background with tiny drifting dust particles.
+/// Particles are 1.5–3.5 px radius — subtle, not distracting.
 class FloatingOrbsBackground extends StatefulWidget {
   const FloatingOrbsBackground({super.key});
 
@@ -13,14 +13,29 @@ class FloatingOrbsBackground extends StatefulWidget {
 class _FloatingOrbsBackgroundState extends State<FloatingOrbsBackground>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctrl;
+  late final List<_Particle> _particles;
 
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 18),
+      duration: const Duration(seconds: 30),
     )..repeat();
+
+    // Generate 40 tiny particles with random properties
+    final rng = math.Random(42);
+    _particles = List.generate(40, (i) {
+      return _Particle(
+        x: rng.nextDouble(),
+        y: rng.nextDouble(),
+        radius: 1.0 + rng.nextDouble() * 2.5,   // 1.0 – 3.5 px
+        speed: 0.008 + rng.nextDouble() * 0.012, // slow drift
+        angle: rng.nextDouble() * 2 * math.pi,
+        opacity: 0.08 + rng.nextDouble() * 0.18, // very subtle
+        phase: rng.nextDouble(),
+      );
+    });
   }
 
   @override
@@ -35,7 +50,10 @@ class _FloatingOrbsBackgroundState extends State<FloatingOrbsBackground>
       animation: _ctrl,
       builder: (context, _) {
         return CustomPaint(
-          painter: _OrbsPainter(progress: _ctrl.value),
+          painter: _DustPainter(
+            progress: _ctrl.value,
+            particles: _particles,
+          ),
           child: const SizedBox.expand(),
         );
       },
@@ -43,9 +61,11 @@ class _FloatingOrbsBackgroundState extends State<FloatingOrbsBackground>
   }
 }
 
-class _OrbsPainter extends CustomPainter {
-  const _OrbsPainter({required this.progress});
+class _DustPainter extends CustomPainter {
+  const _DustPainter({required this.progress, required this.particles});
+
   final double progress;
+  final List<_Particle> particles;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -55,83 +75,41 @@ class _OrbsPainter extends CustomPainter {
       Paint()..color = const Color(0xFF080A0F),
     );
 
-    final orbs = [
-      _OrbConfig(
-        baseX: 0.15,
-        baseY: 0.2,
-        radius: 0.38,
-        driftX: 0.12,
-        driftY: 0.08,
-        phase: 0.0,
-        colors: [const Color(0xFFFFD000).withValues(alpha: 0.22), Colors.transparent],
-      ),
-      _OrbConfig(
-        baseX: 0.85,
-        baseY: 0.15,
-        radius: 0.30,
-        driftX: -0.10,
-        driftY: 0.14,
-        phase: 0.33,
-        colors: [const Color(0xFFFF8F00).withValues(alpha: 0.18), Colors.transparent],
-      ),
-      _OrbConfig(
-        baseX: 0.55,
-        baseY: 0.7,
-        radius: 0.35,
-        driftX: 0.08,
-        driftY: -0.12,
-        phase: 0.66,
-        colors: [const Color(0xFFFFAB00).withValues(alpha: 0.15), Colors.transparent],
-      ),
-      _OrbConfig(
-        baseX: 0.1,
-        baseY: 0.75,
-        radius: 0.22,
-        driftX: 0.06,
-        driftY: -0.06,
-        phase: 0.18,
-        colors: [const Color(0xFF4A3800).withValues(alpha: 0.45), Colors.transparent],
-      ),
-      _OrbConfig(
-        baseX: 0.9,
-        baseY: 0.8,
-        radius: 0.28,
-        driftX: -0.07,
-        driftY: -0.08,
-        phase: 0.5,
-        colors: [const Color(0xFF1E1A00).withValues(alpha: 0.7), Colors.transparent],
-      ),
-    ];
+    for (final p in particles) {
+      // Each particle drifts in a slow sine wave path
+      final t = (progress + p.phase) % 1.0;
+      final angle = p.angle + t * 2 * math.pi * p.speed * 10;
+      final dx = math.sin(angle) * 0.04 * size.width;
+      final dy = math.cos(angle * 0.7) * 0.04 * size.height;
 
-    for (final orb in orbs) {
-      final angle = 2 * math.pi * ((progress + orb.phase) % 1.0);
-      final cx = (orb.baseX + math.sin(angle) * orb.driftX) * size.width;
-      final cy = (orb.baseY + math.cos(angle) * orb.driftY) * size.height;
-      final r = orb.radius * size.shortestSide;
+      // Slow upward drift — wraps around
+      final yOffset = (p.y - t * p.speed * 8) % 1.0;
+
+      final cx = p.x * size.width + dx;
+      final cy = (yOffset < 0 ? yOffset + 1.0 : yOffset) * size.height + dy;
 
       final paint = Paint()
-        ..shader = RadialGradient(colors: orb.colors).createShader(
-          Rect.fromCircle(center: Offset(cx, cy), radius: r),
-        );
-      canvas.drawCircle(Offset(cx, cy), r, paint);
+        ..color = const Color(0xFFFFCC00).withValues(alpha: p.opacity)
+        ..style = PaintingStyle.fill;
+
+      canvas.drawCircle(Offset(cx, cy), p.radius, paint);
     }
   }
 
   @override
-  bool shouldRepaint(_OrbsPainter old) => old.progress != progress;
+  bool shouldRepaint(_DustPainter old) => old.progress != progress;
 }
 
-class _OrbConfig {
-  const _OrbConfig({
-    required this.baseX,
-    required this.baseY,
+class _Particle {
+  const _Particle({
+    required this.x,
+    required this.y,
     required this.radius,
-    required this.driftX,
-    required this.driftY,
+    required this.speed,
+    required this.angle,
+    required this.opacity,
     required this.phase,
-    required this.colors,
   });
 
-  final double baseX, baseY, radius, driftX, driftY, phase;
-  final List<Color> colors;
+  final double x, y, radius, speed, angle, opacity, phase;
 }

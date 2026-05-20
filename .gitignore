@@ -1,0 +1,80 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# VS Code
+.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio build artifacts
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# ── Secrets & credentials ──────────────────────────────────────────────────
+# Real Firebase config — only placeholder is committed
+# If you replace google-services.json with real values, add it here:
+# android/app/google-services.json
+
+# Environment / secret files
+.env
+.env.local
+.env.*.local
+*.env
+
+# Dart-define secret scripts (contain real Supabase keys)
+run_dev.sh
+run_dev.bat
+run_dev.ps1
+build_release.sh
+build_release.bat
+build_release.ps1
+dart_defines.json
+dart_defines*.json
+
+# Supabase local config (may contain service role key)
+supabase/.env
+supabase/config.toml
+
+# Key files
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+android/key.properties
+
+# Kiro internal spec files (optional — remove if you want them tracked)
+# .kiro/
